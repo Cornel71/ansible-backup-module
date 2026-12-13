@@ -1,0 +1,43 @@
+---
+# Required (no default, see meta/argument_specs.yml):
+#   tar_backup_source:      directory to back up
+#   tar_backup_destination: directory where archives and the snapshot are stored
+
+# Backup set name: used in archive file names and for the <name>.snar snapshot
+tar_backup_name: backup
+
+# auto        -> full backup on tar_backup_full_weekday, incremental on other days
+# full        -> always full (resets the incremental chain)
+# incremental -> always incremental (falls back to full if no snapshot exists)
+tar_backup_mode: auto
+
+# Weekday of the full backup when mode is auto. 0 = Sunday ... 6 = Saturday
+tar_backup_full_weekday: 0
+
+# Paths/globs relative to the source directory. Empty = everything
+tar_backup_include: []
+# Patterns passed to tar --exclude
+tar_backup_exclude: []
+
+# auto | gz | gzip | bz2 | bzip2 | xz | none
+tar_backup_compression: auto
+# Only used with compression: auto and a full backup. size | type | ratio
+tar_backup_auto_strategy: ratio
+tar_backup_auto_threshold_mb: 1024
+tar_backup_sample_mb: 32
+tar_backup_ratio_gain_pct: 10
+tar_backup_compressed_fraction_pct: 50
+
+# Write <archive>.sha256 next to each archive
+tar_backup_checksum: true
+
+# Keep the newest N full chains (a full + its incrementals). 0 = never delete
+tar_backup_keep_fulls: 0
+
+# Optional URL that receives one HTTP GET after a successful run. Empty = off
+tar_backup_notify_url: ""
+
+# Destination directory permissions (backups often hold sensitive data)
+tar_backup_destination_mode: "0750"
+tar_backup_destination_owner: ""
+tar_backup_destination_group: ""
