@@ -1,4 +1,4 @@
-# Ansible Role: tar_backup
+# Ansible Role: for ansible backup module
 
 Full and incremental backups of a directory using GNU tar snapshots (deletions are tracked).
 The role bundles the `backup` module (in `library/`) and adds a weekly schedule logic,
