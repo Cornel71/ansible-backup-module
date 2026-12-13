@@ -1,0 +1,65 @@
+---
+# Local smoke test: full backup, change a file, incremental backup, retention.
+- name: Test the tar_backup role
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    test_root: "{{ lookup('env', 'TMPDIR') | default('/tmp', true) }}/tar_backup_test"
+  tasks:
+    - name: Clean up and create test data
+      ansible.builtin.shell: |
+        rm -rf "{{ test_root }}"
+        mkdir -p "{{ test_root }}/src/docs"
+        echo one > "{{ test_root }}/src/docs/a.txt"
+        echo noise > "{{ test_root }}/src/debug.log"
+      changed_when: true
+
+    - name: Full backup
+      ansible.builtin.include_role:
+        name: tar_backup
+      vars:
+        tar_backup_source: "{{ test_root }}/src"
+        tar_backup_destination: "{{ test_root }}/dest"
+        tar_backup_name: demo
+        tar_backup_mode: full
+        tar_backup_exclude: ["*.log"]
+        tar_backup_keep_fulls: 1
+
+    - name: Change data
+      ansible.builtin.shell: |
+        sleep 1
+        echo two > "{{ test_root }}/src/docs/b.txt"
+      changed_when: true
+
+    - name: Incremental backup
+      ansible.builtin.include_role:
+        name: tar_backup
+      vars:
+        tar_backup_source: "{{ test_root }}/src"
+        tar_backup_destination: "{{ test_root }}/dest"
+        tar_backup_name: demo
+        tar_backup_mode: incremental
+        tar_backup_exclude: ["*.log"]
+        tar_backup_keep_fulls: 1
+
+    - name: Collect results
+      ansible.builtin.find:
+        paths: "{{ test_root }}/dest"
+        patterns: "demo-*"
+      register: test_files
+
+    - name: Verify checksums and contents
+      ansible.builtin.shell: |
+        set -e
+        cd "{{ test_root }}/dest"
+        sha256sum -c ./*.sha256
+        tar -tzf ./*-incr.tar.gz | grep -q 'b.txt'
+        ! tar -tf ./*-full.tar.* | grep -q 'debug.log'
+      args:
+        executable: /bin/bash
+      changed_when: false
+
+    - name: Expect 2 archives, 2 checksums and the snapshot
+      ansible.builtin.assert:
+        that: test_files.files | length == 4
